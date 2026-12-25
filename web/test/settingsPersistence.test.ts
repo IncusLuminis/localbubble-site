@@ -1,44 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
-  CONSENT_DECISION_STORAGE_KEY,
   DEFAULT_PERSISTED_SETTINGS,
-  loadConsentDecision,
-  loadPersistedSettings,
+  LEGACY_CONSENT_STORAGE_KEY,
+  LEGACY_PERSISTED_SETTINGS_STORAGE_KEY,
   parsePersistedSettings,
-  PERSISTED_SETTINGS_STORAGE_KEY,
-  saveConsentDecision,
-  savePersistedSettings,
+  readLegacyConsentDecision,
+  readLegacyPersistedSettings,
 } from "../src/ui/settingsPersistence";
 import { DEFAULT_MARKER_OPACITY_TUNING } from "../src/scene/objects";
 import { DEFAULT_REALWORLD_STAR_TUNING } from "../src/scene/realworldStars";
 import { DEFAULT_BLOOM_TUNING } from "../src/ui/controls";
 
-/**
- * Issue #19 (Epic #7): the unified, consent-gated persistence for every
- * Settings-panel control - see `settingsPersistence.ts`'s own docstring.
- * This repo's vitest config runs in a DOM-free `node` environment (see
- * `vite.config.ts`), so - same reasoning as `test/starRenderStyle.test.ts`,
- * whose old `loadStarRenderStyle`/`saveStarRenderStyle` tests this
- * supersedes - `loadPersistedSettings`/`savePersistedSettings`/
- * `loadConsentDecision`/`saveConsentDecision` are all written to take a
- * minimal `Storage`-shaped object as a parameter rather than reaching for a
- * global, specifically so they're directly testable here with a small fake.
- */
-
-/** Same minimal in-memory fake as `test/starRenderStyle.test.ts`'s own -
- * only the `getItem`/`setItem` shape these functions actually depend on. */
 function makeFakeStorage(initial: Record<string, string> = {}): {
   getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
   data: Record<string, string>;
 } {
   const data: Record<string, string> = { ...initial };
   return {
     data,
     getItem: (key: string) => (key in data ? data[key] : null),
-    setItem: (key: string, value: string) => {
-      data[key] = value;
-    },
   };
 }
 
@@ -116,105 +96,22 @@ describe("parsePersistedSettings", () => {
   });
 });
 
-describe("loadPersistedSettings", () => {
-  it("returns the defaults when storage is null (e.g. localStorage access itself threw)", () => {
-    expect(loadPersistedSettings(null)).toEqual(DEFAULT_PERSISTED_SETTINGS);
+describe("legacy consent helpers", () => {
+  it("reads only the legacy consent key and never throws", () => {
+    expect(readLegacyConsentDecision(null)).toBe("undecided");
+    expect(readLegacyConsentDecision(makeFakeStorage())).toBe("undecided");
+    expect(readLegacyConsentDecision(makeFakeStorage({ [LEGACY_CONSENT_STORAGE_KEY]: "accepted" }))).toBe("accepted");
+    expect(readLegacyConsentDecision(makeFakeStorage({ [LEGACY_CONSENT_STORAGE_KEY]: "declined" }))).toBe("declined");
+    expect(readLegacyConsentDecision(makeFakeStorage({ [LEGACY_CONSENT_STORAGE_KEY]: "garbage" }))).toBe("undecided");
   });
 
-  it("returns the defaults when the key was never set", () => {
-    expect(loadPersistedSettings(makeFakeStorage())).toEqual(DEFAULT_PERSISTED_SETTINGS);
-  });
-
-  it("returns the defaults (never throws) for a corrupt (non-JSON) stored value", () => {
-    const storage = makeFakeStorage({ [PERSISTED_SETTINGS_STORAGE_KEY]: "{not valid json" });
-    expect(loadPersistedSettings(storage)).toEqual(DEFAULT_PERSISTED_SETTINGS);
-  });
-
-  it("degrades to the defaults (never throws) when getItem itself throws", () => {
-    const throwingStorage = {
-      getItem: () => {
-        throw new Error("simulated private-browsing failure");
-      },
-    };
-    expect(loadPersistedSettings(throwingStorage)).toEqual(DEFAULT_PERSISTED_SETTINGS);
-  });
-
-  it("returns a previously-saved value", () => {
-    const storage = makeFakeStorage();
+  it("parses a legacy settings blob only when asked after an explicit grant", () => {
     const settings = { ...DEFAULT_PERSISTED_SETTINGS, radiusPc: 250, sizeScale: 1.5 };
-    savePersistedSettings(settings, storage);
-    expect(loadPersistedSettings(storage)).toEqual(settings);
-  });
-});
-
-describe("savePersistedSettings", () => {
-  it("does nothing (never throws) when storage is null", () => {
-    expect(() => savePersistedSettings(DEFAULT_PERSISTED_SETTINGS, null)).not.toThrow();
-  });
-
-  it("writes the settings as JSON under PERSISTED_SETTINGS_STORAGE_KEY", () => {
-    const storage = makeFakeStorage();
-    savePersistedSettings(DEFAULT_PERSISTED_SETTINGS, storage);
-    expect(JSON.parse(storage.data[PERSISTED_SETTINGS_STORAGE_KEY])).toEqual(DEFAULT_PERSISTED_SETTINGS);
-  });
-
-  it("never throws even when setItem itself throws (e.g. quota exceeded)", () => {
-    const throwingStorage = {
-      setItem: () => {
-        throw new Error("simulated quota-exceeded failure");
-      },
-    };
-    expect(() => savePersistedSettings(DEFAULT_PERSISTED_SETTINGS, throwingStorage)).not.toThrow();
-  });
-});
-
-describe("loadConsentDecision", () => {
-  it("returns 'undecided' when storage is null", () => {
-    expect(loadConsentDecision(null)).toBe("undecided");
-  });
-
-  it("returns 'undecided' when the key was never set", () => {
-    expect(loadConsentDecision(makeFakeStorage())).toBe("undecided");
-  });
-
-  it("returns the persisted 'accepted'/'declined' decision when present", () => {
-    expect(loadConsentDecision(makeFakeStorage({ [CONSENT_DECISION_STORAGE_KEY]: "accepted" }))).toBe("accepted");
-    expect(loadConsentDecision(makeFakeStorage({ [CONSENT_DECISION_STORAGE_KEY]: "declined" }))).toBe("declined");
-  });
-
-  it("degrades to 'undecided' for a corrupt/unrecognized stored value", () => {
-    expect(loadConsentDecision(makeFakeStorage({ [CONSENT_DECISION_STORAGE_KEY]: "garbage" }))).toBe("undecided");
-  });
-
-  it("degrades to 'undecided' (never throws) when getItem itself throws", () => {
-    const throwingStorage = {
-      getItem: () => {
-        throw new Error("simulated private-browsing failure");
-      },
-    };
-    expect(loadConsentDecision(throwingStorage)).toBe("undecided");
-  });
-});
-
-describe("saveConsentDecision", () => {
-  it("does nothing (never throws) when storage is null", () => {
-    expect(() => saveConsentDecision("accepted", null)).not.toThrow();
-  });
-
-  it("round-trips through loadConsentDecision", () => {
-    const storage = makeFakeStorage();
-    saveConsentDecision("accepted", storage);
-    expect(loadConsentDecision(storage)).toBe("accepted");
-    saveConsentDecision("declined", storage);
-    expect(loadConsentDecision(storage)).toBe("declined");
-  });
-
-  it("never throws even when setItem itself throws", () => {
-    const throwingStorage = {
-      setItem: () => {
-        throw new Error("simulated quota-exceeded failure");
-      },
-    };
-    expect(() => saveConsentDecision("declined", throwingStorage)).not.toThrow();
+    const storage = makeFakeStorage({
+      [LEGACY_PERSISTED_SETTINGS_STORAGE_KEY]: JSON.stringify(settings),
+    });
+    expect(readLegacyPersistedSettings(storage)).toEqual(settings);
+    expect(readLegacyPersistedSettings(makeFakeStorage({ [LEGACY_PERSISTED_SETTINGS_STORAGE_KEY]: "{not json" }))).toBeNull();
+    expect(readLegacyPersistedSettings(null)).toBeNull();
   });
 });

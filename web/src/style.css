@@ -12,6 +12,10 @@ body {
     sans-serif;
 }
 
+:root {
+  --consent-banner-height: 0px;
+}
+
 /* Issue #2: `height: 100vh` alone is calculated against the LARGEST
    possible mobile-browser viewport (as if the address bar/bottom toolbar
    chrome were already hidden), even while that chrome is actually on-screen
@@ -173,6 +177,15 @@ body {
 
 .side-panel.open {
   display: block;
+}
+
+/* Keep Settings usable while the first-visit consent banner covers the
+   bottom of the viewport. The Privacy notice link lives at the end of
+   this panel and must remain reachable without accepting. */
+body:has(#cookie-consent-banner) #settings-panel.open {
+  top: 12px;
+  transform: none;
+  max-height: calc(100dvh - var(--consent-banner-height, 0px) - 24px);
 }
 
 .panel-title {
@@ -1705,4 +1718,28 @@ body {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.settings-consent-status {
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+.settings-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.settings-privacy-link {
+  color: #b9cef5;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.settings-privacy-link:hover,
+.settings-privacy-link:focus-visible {
+  color: #fff;
+  text-decoration: underline;
 }

@@ -1,0 +1,18 @@
+{
+  "siteId": "localbubble",
+  "policyVersion": "2026-12-v1",
+  "availablePurposes": {
+    "preferences": true,
+    "rememberObserverLocation": false,
+    "analytics": false,
+    "media": false,
+    "ads": false
+  },
+  "providers": {
+    "preferences": [],
+    "rememberObserverLocation": [],
+    "analytics": [],
+    "media": [],
+    "ads": []
+  }
+}
