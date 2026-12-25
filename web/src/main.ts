@@ -170,6 +170,7 @@ import {
   hasPersistedViewerSettings,
   persistViewerSettings,
   resolveBrowserStorage,
+  retainSettingsWritePersisted,
   shouldShowLocalBubbleConsentBanner,
   viewerSettingsStatusText,
   withdrawViewerSettingsKeepingLiveState,
@@ -1221,10 +1222,8 @@ consentRuntime.consent.subscribe(() => {
   const allowed = consentRuntime.consent.isAllowed("preferences");
   if (preferencesWereAllowed && !allowed) {
     consentRuntime.store.clearPurpose("preferences");
-    settingsWritePersisted = false;
-  } else if (allowed) {
-    settingsWritePersisted = hasPersistedViewerSettings(consentRuntime);
   }
+  settingsWritePersisted = retainSettingsWritePersisted(settingsWritePersisted, allowed);
   preferencesWereAllowed = allowed;
   syncConsentUi();
 });

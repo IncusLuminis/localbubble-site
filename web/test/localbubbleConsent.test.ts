@@ -11,6 +11,7 @@ import {
   loadAuthorizedPersistedSettings,
   persistViewerSettings,
   refuseViewerSettingsPersistence,
+  retainSettingsWritePersisted,
   shouldShowLocalBubbleConsentBanner,
   viewerSettingsStatusText,
   withdrawViewerSettingsKeepingLiveState,
@@ -281,23 +282,48 @@ describe("Local Bubble Consent V1 adapter", () => {
 
     const runtime = createLocalBubbleConsentRuntime(storage, null);
     const live = { ...DEFAULT_PERSISTED_SETTINGS, radiusPc: 250 };
+    let settingsWritePersisted = false;
+    runtime.consent.subscribe(() => {
+      settingsWritePersisted = retainSettingsWritePersisted(
+        settingsWritePersisted,
+        runtime.consent.isAllowed("preferences"),
+      );
+    });
     const accepted = acceptViewerSettingsPersistence(runtime, live, true);
+    settingsWritePersisted = accepted.write.persisted;
     expect(runtime.consent.getDecision().persistence).toBe("storage");
     expect(accepted.write.persisted).toBe(false);
     expect(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).toBeUndefined();
-    expect(viewerSettingsStatusText(runtime, accepted.write.persisted)).toBe(
+    expect(viewerSettingsStatusText(runtime, settingsWritePersisted)).toBe(
       "Viewer settings work in this visit, but this browser is not saving them.",
     );
     expect(live.radiusPc).toBe(250);
+
+    runtime.consent.revalidate();
+    expect(settingsWritePersisted).toBe(false);
+    expect(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).toBeUndefined();
+    expect(viewerSettingsStatusText(runtime, settingsWritePersisted)).toBe(
+      "Viewer settings work in this visit, but this browser is not saving them.",
+    );
+    expect(mainSource).toContain("settingsWritePersisted = retainSettingsWritePersisted(settingsWritePersisted, allowed);");
+    expect(mainSource).toContain("let settingsWritePersisted = hasPersistedViewerSettings(consentRuntime);");
+    expect(mainSource).not.toMatch(/else if \(allowed\) \{\s*settingsWritePersisted = hasPersistedViewerSettings/);
 
     const reloaded = createLocalBubbleConsentRuntime(storage, null);
     expect(loadAuthorizedPersistedSettings(reloaded)).toEqual(DEFAULT_PERSISTED_SETTINGS);
 
     failSettingsWrites = false;
     const recovered = persistViewerSettings(runtime, live);
+    settingsWritePersisted = recovered.persisted;
     expect(recovered.persisted).toBe(true);
     expect(JSON.parse(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).value.radiusPc).toBe(250);
-    expect(viewerSettingsStatusText(runtime, recovered.persisted)).toBe(
+    expect(viewerSettingsStatusText(runtime, settingsWritePersisted)).toBe(
+      "Viewer settings are remembered in this browser.",
+    );
+
+    runtime.consent.revalidate();
+    expect(settingsWritePersisted).toBe(true);
+    expect(viewerSettingsStatusText(runtime, settingsWritePersisted)).toBe(
       "Viewer settings are remembered in this browser.",
     );
   });

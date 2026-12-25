@@ -166,6 +166,11 @@ export function hasPersistedViewerSettings(runtime: LocalBubbleConsentRuntime): 
   return runtime.store.get(VIEWER_SETTINGS_STORAGE_KEY) !== undefined;
 }
 
+/** Keep the last actual write outcome while a grant remains valid. */
+export function retainSettingsWritePersisted(previousWritePersisted: boolean, preferencesAllowed: boolean): boolean {
+  return preferencesAllowed ? previousWritePersisted : false;
+}
+
 export function viewerSettingsStatusText(
   runtime: LocalBubbleConsentRuntime,
   writePersisted: boolean,
