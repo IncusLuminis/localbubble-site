@@ -633,7 +633,12 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   revokeButton.textContent = "Stop remembering";
   revokeButton.addEventListener("click", () => options.onRevokeConsent());
 
-  consentActions.append(reopenButton, revokeButton);
+  const privacyLink = document.createElement("a");
+  privacyLink.className = "settings-privacy-link";
+  privacyLink.href = "/privacy.html";
+  privacyLink.textContent = "Privacy notice";
+
+  consentActions.append(reopenButton, revokeButton, privacyLink);
   consentSection.body.appendChild(consentActions);
   panel.appendChild(consentSection.section);
 

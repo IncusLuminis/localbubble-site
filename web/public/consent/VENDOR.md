@@ -21,10 +21,11 @@ The site does not fetch the private coordination repository at runtime. Vendor f
 - Analytics, ads, media, and observer-location memory are unavailable in the Local Bubble manifest.
 - Cloudflare Web Analytics / RUM remains a separate hosting concern (`IncusLuminis/web#7`) and is not changed here.
 
-## Release blockers
+## Release notes
 
-- Owner-verified Local Bubble privacy notice copy is not published. Contact, controller identity, and hosting facts still need owner confirmation before publication.
-- A push or merge to `master` would deploy `localbubble.space` through GitHub Actions. This branch must not be merged to `master` without separate owner approval.
+- The Local Bubble privacy notice is published at `privacy.html` and linked from Settings. Owner-approved wording: “Local Bubble is an IncusLuminis project”. Contact: `incusluminis@gmail.com`.
+- Cloudflare Web Analytics / RUM remains unresolved in `IncusLuminis/web#7`. The notice qualifies that live analytics, if present, is outside the viewer-settings choice.
+- A push or merge to `master` deploys `localbubble.space` through GitHub Actions.
 
 ## Rollback
 
