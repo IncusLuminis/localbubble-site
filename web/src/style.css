@@ -185,6 +185,7 @@ body {
 body:has(#cookie-consent-banner) #settings-panel.open {
   top: 12px;
   transform: none;
+  box-sizing: border-box;
   max-height: calc(100dvh - var(--consent-banner-height, 0px) - 24px);
 }
 
