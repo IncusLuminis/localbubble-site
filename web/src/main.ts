@@ -150,6 +150,7 @@ import {
   createCameraPanel,
   type LayersPanelHandle,
   type SettingsPanelHandle,
+  type SettingsPanelOptions,
   type SidePanelHandle,
 } from "./ui/controls";
 import { Inspector } from "./ui/inspector";
@@ -160,16 +161,17 @@ import { createSearchBox } from "./ui/search";
 import { createPlayerPanel } from "./ui/playerPanel";
 import { createFovReadout } from "./ui/fovReadout";
 import { createFullscreenToggle } from "./ui/fullscreenToggle";
-import { createCookieConsentBanner, shouldShowConsentBanner } from "./ui/cookieConsentBanner";
+import { createCookieConsentBanner } from "./ui/cookieConsentBanner";
+import { DEFAULT_PERSISTED_SETTINGS, type PersistedSettings } from "./ui/settingsPersistence";
 import {
-  DEFAULT_PERSISTED_SETTINGS,
-  loadConsentDecision,
-  loadPersistedSettings,
-  saveConsentDecision,
-  savePersistedSettings,
-  type ConsentDecision,
-  type PersistedSettings,
-} from "./ui/settingsPersistence";
+  acceptViewerSettingsPersistence,
+  createLocalBubbleConsentRuntime,
+  loadAuthorizedPersistedSettings,
+  persistViewerSettings,
+  refuseViewerSettingsPersistence,
+  resolveBrowserStorage,
+  shouldShowLocalBubbleConsentBanner,
+} from "./consent/localbubbleConsent";
 import { fovExtentPc } from "./scene/fov";
 import type { LocalBubbleStructure, SceneObject } from "./scene/sceneTypes";
 
@@ -188,10 +190,11 @@ import type { LocalBubbleStructure, SceneObject } from "./scene/sceneTypes";
 // `build_scene()` behavior per Story #63).
 const WORLD_EXTENT_PC = Math.max(...RADIUS_PRESETS_PC);
 
-const app = document.getElementById("app");
-if (!app) {
+const appElement = document.getElementById("app");
+if (!appElement) {
   throw new Error("missing #app container element");
 }
+const app: HTMLElement = appElement;
 
 const status = document.createElement("div");
 status.id = "status";
@@ -211,55 +214,50 @@ const scene = createScene();
  * (right before the old dedicated `starRenderStyle` load) - `bloomPass`
  * below is now the earliest thing in this file that needs a possibly-
  * restored Settings value, so this has to exist before that. */
-function browserLocalStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+const consentRuntime = createLocalBubbleConsentRuntime(resolveBrowserStorage(), window);
 
-/** Issue #19 (Epic #7): whether the user has ever answered the cookie-
- * consent banner, read once up front - `"undecided"` (the default) covers
- * both a genuine first visit and a previously-failed/never-attempted read.
- * Reassigned by `handleConsentAccept`/`handleConsentDecline` (defined
- * further down) the moment the user actually answers, so the rest of this
- * session starts respecting that answer immediately, with no reload
- * needed. */
-let consentDecision: ConsentDecision = loadConsentDecision(browserLocalStorage());
-
-/** Issue #19 (Epic #7): every Settings-panel control's initial value for
- * THIS load - the persisted blob if (and only if) consent was previously
- * accepted, or the hardcoded defaults otherwise (declined, or not yet
- * decided - exactly today's pre-#19 behavior, nothing read or written).
- * Every binding below that used to hardcode its own default (`radiusPc`,
- * `sizeScale`, `realworldStarTuning`, `starRenderStyle`, and `bloomPass`'s
- * constructor args) now seeds from this instead. `scene/objects.ts` owns its
- * marker-opacity tuning as its own internal module state rather than a value
- * this file threads through, so priming it is a function call
- * (`setMarkerOpacityTuning` below) rather than an initial value assignment
- * like the others. */
-const initialSettings: PersistedSettings =
-  consentDecision === "accepted" ? loadPersistedSettings(browserLocalStorage()) : DEFAULT_PERSISTED_SETTINGS;
+/** C04: every Settings-panel control's initial value for THIS load comes
+ * only from an authorized Consent V1 record. Legacy `lb-persisted-settings`
+ * stays unread until an explicit new grant. */
+const initialSettings: PersistedSettings = loadAuthorizedPersistedSettings(consentRuntime);
 setMarkerOpacityTuning(initialSettings.modelMarkerOpacityTuning);
 
-// Issue #19 (Epic #7): shown immediately - not gated behind scene load,
-// which can take a few seconds - whenever the user hasn't yet answered.
-// Must appear before any non-essential storage write happens; every setting
-// change anywhere below only actually persists once
-// `consentDecision === "accepted"` (see `persistSettingsIfConsented`,
-// defined further down once every setting it snapshots has a home to read
-// from). `handleConsentAccept`/`handleConsentDecline` are likewise defined
-// further down as ordinary hoisted `function` declarations - referencing
-// them here, before their own textual definition, is fine since they're
-// never actually CALLED until the user clicks a button, well after this
-// whole module has finished evaluating.
-if (shouldShowConsentBanner(consentDecision)) {
-  const consentBanner = createCookieConsentBanner({
+let sessionSettingsChanged = false;
+let consentBanner: HTMLDivElement | null = null;
+
+function consentStatusText(): string {
+  const decision = consentRuntime.consent.getDecision();
+  if (decision.status === "decided" && decision.choices.preferences) {
+    return decision.persistence === "storage"
+      ? "Viewer settings are remembered in this browser."
+      : "Viewer settings work in this visit, but this browser is not saving them.";
+  }
+  if (decision.status === "decided" || !shouldShowLocalBubbleConsentBanner(consentRuntime.consent, consentRuntime.storage)) {
+    return "Viewer settings are not remembered between visits.";
+  }
+  return "Choose whether this browser should remember viewer settings.";
+}
+
+function syncConsentUi(): void {
+  settingsPanelHandle?.setConsentStatus(consentStatusText(), consentRuntime.consent.isAllowed("preferences"));
+}
+
+function showConsentBanner(): void {
+  if (consentBanner?.isConnected) {
+    return;
+  }
+  consentBanner = createCookieConsentBanner({
     onAccept: () => handleConsentAccept(),
     onDecline: () => handleConsentDecline(),
   });
   app.appendChild(consentBanner);
+}
+
+// Shown immediately whenever there is no current Consent V1 decision and the
+// visitor has not previously declined the legacy banner. Settings can reopen
+// the same banner later to change or withdraw the choice.
+if (shouldShowLocalBubbleConsentBanner(consentRuntime.consent, consentRuntime.storage)) {
+  showConsentBanner();
 }
 
 // Issue #16/#18: SELECTIVE bloom - only objects placed on BLOOM_SCENE layer
@@ -1093,41 +1091,144 @@ function currentPersistedSettings(): PersistedSettings {
   };
 }
 
-/** Issue #19 (Epic #7): the one place every Settings-panel control's
- * `onChange` handler below calls after applying its own change - a no-op
- * unless consent has actually been accepted, exactly like `main.ts` doing
- * nothing with these values at all before this issue. Centralizing the
- * consent check here (rather than each handler re-checking
- * `consentDecision` itself) is the "avoid two different consent-check
- * mechanisms" this issue asks for, extended to "avoid N of them". */
 function persistSettingsIfConsented(): void {
-  if (consentDecision === "accepted") {
-    savePersistedSettings(currentPersistedSettings(), browserLocalStorage());
+  sessionSettingsChanged = true;
+  persistViewerSettings(consentRuntime, currentPersistedSettings());
+}
+
+function settingsEqual(left: PersistedSettings, right: PersistedSettings): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function applyPersistedSettingsToLiveState(settings: PersistedSettings): void {
+  const styleChanged = starRenderStyle !== settings.starRenderStyle;
+  starRenderStyle = settings.starRenderStyle;
+  radiusPc = settings.radiusPc;
+  sizeScale = settings.sizeScale;
+  realworldStarTuning = { ...settings.realworldStarTuning };
+  bloomPass.strength = settings.bloomTuning.strength;
+  bloomPass.radius = settings.bloomTuning.radius;
+  bloomPass.threshold = settings.bloomTuning.threshold;
+  setMarkerOpacityTuning(settings.modelMarkerOpacityTuning);
+  if (styleChanged) {
+    rebuildStarRenderLayer();
+  } else if (realworldStarLayer) {
+    applyRealworldStarTuning(realworldStarLayer, realworldStarTuning);
+  }
+  if (catalogGroup) {
+    applyCatalogVisibility();
+    updateLabelVisibility();
+    updateBackgroundDimming(catalogBuckets, cameraWasInsideDenseBatchSphere, cameraWasInsideLocalBubbleRaw);
+    if (diffuseStructureLayer) {
+      updateDiffuseStructureDimming(
+        diffuseStructureLayer,
+        cameraWasInsideDenseBatchSphere,
+        cameraWasInsideLocalBubbleRaw,
+      );
+    }
   }
 }
 
-/** Issue #19 (Epic #7): the cookie-consent banner's own two button handlers
- * - defined here (not inline at the banner's construction site, much
- * earlier in this file) because persisting "the CURRENT settings state" on
- * Accept needs every setting's own binding to already exist, and this is
- * the earliest point in the file where that's true. Referenced by the
- * banner's `onAccept`/`onDecline` via ordinary hoisted-`function`-
- * declaration lookup - see that call site's own comment. */
+function settingsPanelOptions(): SettingsPanelOptions {
+  return {
+    radiusPc,
+    onRadiusChange: (newRadiusPc) => {
+      radiusPc = newRadiusPc;
+      applyCatalogVisibility();
+      updateLabelVisibility();
+      persistSettingsIfConsented();
+    },
+    sizeScale,
+    onSizeScaleChange: (scale) => {
+      sizeScale = scale;
+      applyCatalogVisibility();
+      persistSettingsIfConsented();
+    },
+    starRenderStyle,
+    onStarRenderStyleChange: (style) => {
+      starRenderStyle = style;
+      rebuildStarRenderLayer();
+      persistSettingsIfConsented();
+    },
+    bloomTuning: { strength: bloomPass.strength, radius: bloomPass.radius, threshold: bloomPass.threshold },
+    onBloomTuningChange: (patch) => {
+      Object.assign(bloomPass, patch);
+      persistSettingsIfConsented();
+    },
+    realworldStarTuning: { ...realworldStarTuning },
+    onRealworldStarTuningChange: (patch) => {
+      Object.assign(realworldStarTuning, patch);
+      if (realworldStarLayer) {
+        applyRealworldStarTuning(realworldStarLayer, realworldStarTuning);
+      }
+      persistSettingsIfConsented();
+    },
+    modelMarkerOpacityTuning: getMarkerOpacityTuning(),
+    onModelMarkerOpacityChange: (patch) => {
+      setMarkerOpacityTuning(patch);
+      updateBackgroundDimming(catalogBuckets, cameraWasInsideDenseBatchSphere, cameraWasInsideLocalBubbleRaw);
+      if (diffuseStructureLayer) {
+        updateDiffuseStructureDimming(
+          diffuseStructureLayer,
+          cameraWasInsideDenseBatchSphere,
+          cameraWasInsideLocalBubbleRaw,
+        );
+      }
+      persistSettingsIfConsented();
+    },
+    consentStatusText: consentStatusText(),
+    canRevokeConsent: consentRuntime.consent.isAllowed("preferences"),
+    onReopenConsent: () => showConsentBanner(),
+    onRevokeConsent: () => handleConsentRevoke(),
+  };
+}
+
+function remountSettingsPanel(): void {
+  if (!settingsPanelHandle) {
+    return;
+  }
+  const wasOpen = settingsPanelHandle.element.classList.contains("open");
+  settingsPanelHandle.element.remove();
+  settingsPanelHandle = createSettingsPanel(settingsPanelOptions());
+  app.appendChild(settingsPanelHandle.element);
+  settingsPanelHandle.setOpen(wasOpen);
+}
+
 function handleConsentAccept(): void {
-  consentDecision = "accepted";
-  saveConsentDecision("accepted", browserLocalStorage());
-  // Nothing has actually been changed yet at this point (the banner is
-  // shown before any settings interaction in the ordinary flow), so this
-  // persists `initialSettings` in every practical case - but reads the
-  // CURRENT live state regardless, in case the user did tweak something
-  // before answering the banner (it isn't a blocking modal).
-  persistSettingsIfConsented();
+  const current = currentPersistedSettings();
+  const next = acceptViewerSettingsPersistence(consentRuntime, current, sessionSettingsChanged);
+  consentBanner = null;
+  if (!settingsEqual(next, current)) {
+    applyPersistedSettingsToLiveState(next);
+    remountSettingsPanel();
+  }
+  syncConsentUi();
 }
 
 function handleConsentDecline(): void {
-  consentDecision = "declined";
-  saveConsentDecision("declined", browserLocalStorage());
+  refuseViewerSettingsPersistence(consentRuntime);
+  consentBanner = null;
+  syncConsentUi();
 }
+
+function handleConsentRevoke(): void {
+  refuseViewerSettingsPersistence(consentRuntime);
+  applyPersistedSettingsToLiveState(DEFAULT_PERSISTED_SETTINGS);
+  remountSettingsPanel();
+  syncConsentUi();
+}
+
+let preferencesWereAllowed = consentRuntime.consent.isAllowed("preferences");
+consentRuntime.consent.subscribe(() => {
+  const allowed = consentRuntime.consent.isAllowed("preferences");
+  if (preferencesWereAllowed && !allowed) {
+    consentRuntime.store.clearPurpose("preferences");
+    applyPersistedSettingsToLiveState(DEFAULT_PERSISTED_SETTINGS);
+    remountSettingsPanel();
+  }
+  preferencesWereAllowed = allowed;
+  syncConsentUi();
+});
 
 /** Issue #10 (Epic #7), rewritten by issue #11: rebuilds JUST the star
  * rendering layer in place, using the CURRENT `starRenderStyle` - the
@@ -2682,72 +2783,7 @@ loadScene()
       },
     });
 
-    settingsPanelHandle = createSettingsPanel({
-      // Issue #19: every one of this panel's `on*Change` handlers below now
-      // ends with `persistSettingsIfConsented()` - a no-op unless the user
-      // has accepted the cookie-consent banner, in which case it re-persists
-      // the WHOLE settings blob (not just the one field that changed) so a
-      // returning visitor's next load restores everything, not just
-      // whichever control was touched last.
-      radiusPc,
-      onRadiusChange: (newRadiusPc) => {
-        radiusPc = newRadiusPc;
-        applyCatalogVisibility();
-        updateLabelVisibility();
-        persistSettingsIfConsented();
-      },
-      sizeScale,
-      onSizeScaleChange: (scale) => {
-        sizeScale = scale;
-        applyCatalogVisibility();
-        persistSettingsIfConsented();
-      },
-      starRenderStyle,
-      onStarRenderStyleChange: (style) => {
-        starRenderStyle = style;
-        rebuildStarRenderLayer();
-        persistSettingsIfConsented();
-      },
-      bloomTuning: { strength: bloomPass.strength, radius: bloomPass.radius, threshold: bloomPass.threshold },
-      onBloomTuningChange: (patch) => {
-        Object.assign(bloomPass, patch);
-        persistSettingsIfConsented();
-      },
-      realworldStarTuning: { ...realworldStarTuning },
-      onRealworldStarTuningChange: (patch) => {
-        Object.assign(realworldStarTuning, patch);
-        if (realworldStarLayer) {
-          applyRealworldStarTuning(realworldStarLayer, realworldStarTuning);
-        }
-        persistSettingsIfConsented();
-      },
-      modelMarkerOpacityTuning: getMarkerOpacityTuning(),
-      onModelMarkerOpacityChange: (patch) => {
-        // `setMarkerOpacityTuning` (objects.ts) is the single source of
-        // truth `markerOpacityFor` reads, so this alone is enough for every
-        // FUTURE bucket/mesh build (a fresh scene load, or a MODEL/REALWORLD
-        // toggle rebuilding the star bucket) to pick up the new value with
-        // no further plumbing. Already-built materials need pushing
-        // explicitly though - reusing `updateBackgroundDimming`/
-        // `updateDiffuseStructureDimming` (both already exist for the
-        // unrelated camera-distance dimming feature, and both already
-        // recompute every material's opacity from `markerOpacityFor`/
-        // `backgroundBucketOpacity` fresh on every call) does exactly that,
-        // for the star bucket and every cluster/association/diffuse-
-        // structure shape respectively, without writing a second bucket-
-        // iteration mechanism just for this slider.
-        setMarkerOpacityTuning(patch);
-        updateBackgroundDimming(catalogBuckets, cameraWasInsideDenseBatchSphere, cameraWasInsideLocalBubbleRaw);
-        if (diffuseStructureLayer) {
-          updateDiffuseStructureDimming(
-            diffuseStructureLayer,
-            cameraWasInsideDenseBatchSphere,
-            cameraWasInsideLocalBubbleRaw,
-          );
-        }
-        persistSettingsIfConsented();
-      },
-    });
+    settingsPanelHandle = createSettingsPanel(settingsPanelOptions());
 
     // Story #257 AC: the Camera panel omits "Fit all" - that preset is
     // already its own dedicated toolbar icon (`showAllButton`, position #8)
