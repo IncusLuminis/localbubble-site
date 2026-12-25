@@ -237,6 +237,12 @@ export interface SettingsPanelOptions {
    * `bloomTuning` above). */
   modelMarkerOpacityTuning: MarkerOpacityTuning;
   onModelMarkerOpacityChange: (patch: Partial<MarkerOpacityTuning>) => void;
+  /** C04: persistent Settings entry for reopening or withdrawing the
+   * viewer-settings persistence choice. */
+  consentStatusText: string;
+  canRevokeConsent: boolean;
+  onReopenConsent: () => void;
+  onRevokeConsent: () => void;
 }
 
 /** Shared slider-row builder for the REALWORLD tuning controls (issue #18,
@@ -345,7 +351,9 @@ function createStarRenderStyleToggle(
 /** Same UI-lock removal as `LayersPanelHandle` (Story #330) - the Radius
  * `<select>` used to be the one lockable control here; it's always live now,
  * like every other control in this panel. */
-export type SettingsPanelHandle = SidePanelHandle;
+export interface SettingsPanelHandle extends SidePanelHandle {
+  setConsentStatus: (statusText: string, canRevoke: boolean) => void;
+}
 
 export function createSettingsPanel(options: SettingsPanelOptions): SettingsPanelHandle {
   const { panel } = createSidePanel("settings-panel", "Settings");
@@ -606,11 +614,41 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   }
   setRealworldTuningVisible(shouldShowRealworldTuning(options.starRenderStyle));
 
+  const consentSection = makeSection("Remember settings");
+  const consentStatus = document.createElement("p");
+  consentStatus.className = "settings-consent-status";
+  consentStatus.textContent = options.consentStatusText;
+  consentSection.body.appendChild(consentStatus);
+
+  const consentActions = document.createElement("div");
+  consentActions.className = "settings-consent-actions";
+
+  const reopenButton = document.createElement("button");
+  reopenButton.type = "button";
+  reopenButton.textContent = "Change choice";
+  reopenButton.addEventListener("click", () => options.onReopenConsent());
+
+  const revokeButton = document.createElement("button");
+  revokeButton.type = "button";
+  revokeButton.textContent = "Stop remembering";
+  revokeButton.addEventListener("click", () => options.onRevokeConsent());
+
+  consentActions.append(reopenButton, revokeButton);
+  consentSection.body.appendChild(consentActions);
+  panel.appendChild(consentSection.section);
+
+  function setConsentStatus(statusText: string, canRevoke: boolean): void {
+    consentStatus.textContent = statusText;
+    revokeButton.hidden = !canRevoke;
+  }
+  setConsentStatus(options.consentStatusText, options.canRevokeConsent);
+
   return {
     element: panel,
     setOpen(open: boolean) {
       panel.classList.toggle("open", open);
     },
+    setConsentStatus,
   };
 }
 

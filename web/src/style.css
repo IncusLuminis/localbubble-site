@@ -1706,3 +1706,14 @@ body {
   gap: 8px;
   flex-shrink: 0;
 }
+
+.settings-consent-status {
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+.settings-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

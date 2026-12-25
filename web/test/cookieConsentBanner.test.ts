@@ -1,19 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { shouldShowConsentBanner } from "../src/ui/cookieConsentBanner";
+import { shouldShowLocalBubbleConsentBanner } from "../src/consent/localbubbleConsent";
+import indexHtml from "../index.html?raw";
+import controlsSource from "../src/ui/controls.ts?raw";
 
-/**
- * Issue #19 (Epic #7): `createCookieConsentBanner` itself builds real DOM
- * (`document.createElement`), which this repo's DOM-free
- * `environment: "node"` Vitest config can't construct - see
- * `ui/fullscreenToggle.ts`'s own docstring for the same DOM-wiring/pure-
- * predicate split used throughout this codebase (`ui/controls.ts`'s
- * `shouldShowRealworldTuning`/`shouldShowModelTuning`/`shouldShowSizeSlider`
- * are the closest analog for a Settings-panel-adjacent example). This covers
- * the one pure piece of banner-visibility logic at the level this test
- * environment can actually reach; the DOM wiring around it (mounting the
- * banner, wiring its two buttons, removing it on click) is straightforward
- * enough to verify live.
- */
 describe("shouldShowConsentBanner", () => {
   it("is true when the user hasn't yet answered", () => {
     expect(shouldShowConsentBanner("undecided")).toBe(true);
@@ -25,5 +15,38 @@ describe("shouldShowConsentBanner", () => {
 
   it("is false once the user has declined", () => {
     expect(shouldShowConsentBanner("declined")).toBe(false);
+  });
+});
+
+describe("Local Bubble consent entry points", () => {
+  it("keeps a single existing banner and does not load the generic Consent V1 UI", () => {
+    expect(indexHtml).toContain("/consent/vendor/consent-core.js");
+    expect(indexHtml).toContain("/consent/vendor/preferences-store.js");
+    expect(indexHtml).not.toContain("consent-ui.js");
+    expect(indexHtml).not.toContain("consent-ui.css");
+    expect(controlsSource).toContain("Remember settings");
+    expect(controlsSource).toContain("Change choice");
+    expect(controlsSource).toContain("Stop remembering");
+  });
+
+  it("does not treat a missing Consent V1 decision as granted", () => {
+    const consent = {
+      getDecision: () => ({
+        status: "undecided" as const,
+        reason: "missing",
+        persistence: "none" as const,
+        policyVersion: "2026-12-v1",
+        decidedAt: null,
+        expiresAt: null,
+        choices: {
+          preferences: false,
+          rememberObserverLocation: false,
+          analytics: false,
+          media: false,
+          ads: false,
+        },
+      }),
+    };
+    expect(shouldShowLocalBubbleConsentBanner(consent as never, null)).toBe(true);
   });
 });
