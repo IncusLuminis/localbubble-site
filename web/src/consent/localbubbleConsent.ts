@@ -69,6 +69,16 @@ export interface LocalBubbleConsentRuntime {
   storage: Storage | null;
 }
 
+export interface SettingsWriteResult {
+  persisted: boolean;
+  memory: boolean;
+}
+
+export interface AcceptViewerSettingsResult {
+  settings: PersistedSettings;
+  write: SettingsWriteResult;
+}
+
 export function resolveBrowserStorage(): Storage | null {
   try {
     return window.localStorage;
@@ -139,11 +149,46 @@ export function loadAuthorizedPersistedSettings(runtime: LocalBubbleConsentRunti
   return stored === undefined ? DEFAULT_PERSISTED_SETTINGS : parsePersistedSettings(stored);
 }
 
-export function persistViewerSettings(runtime: LocalBubbleConsentRuntime, settings: PersistedSettings): void {
+export function persistViewerSettings(
+  runtime: LocalBubbleConsentRuntime,
+  settings: PersistedSettings,
+): SettingsWriteResult {
   if (!runtime.consent.isAllowed("preferences")) {
-    return;
+    return { persisted: false, memory: false };
   }
-  runtime.store.set(VIEWER_SETTINGS_STORAGE_KEY, settings);
+  return runtime.store.set(VIEWER_SETTINGS_STORAGE_KEY, settings);
+}
+
+export function hasPersistedViewerSettings(runtime: LocalBubbleConsentRuntime): boolean {
+  if (!canRestorePersistedSettings(runtime.consent)) {
+    return false;
+  }
+  return runtime.store.get(VIEWER_SETTINGS_STORAGE_KEY) !== undefined;
+}
+
+export function viewerSettingsStatusText(
+  runtime: LocalBubbleConsentRuntime,
+  writePersisted: boolean,
+): string {
+  const decision = runtime.consent.getDecision();
+  if (decision.status === "decided" && decision.choices.preferences) {
+    return writePersisted && decision.persistence === "storage"
+      ? "Viewer settings are remembered in this browser."
+      : "Viewer settings work in this visit, but this browser is not saving them.";
+  }
+  if (decision.status === "decided" || !shouldShowLocalBubbleConsentBanner(runtime.consent, runtime.storage)) {
+    return "Viewer settings are not remembered between visits.";
+  }
+  return "Choose whether this browser should remember viewer settings.";
+}
+
+/** Withdraws persistence only. The caller keeps the current live viewer settings. */
+export function withdrawViewerSettingsKeepingLiveState(
+  runtime: LocalBubbleConsentRuntime,
+  liveSettings: PersistedSettings,
+): PersistedSettings {
+  refuseViewerSettingsPersistence(runtime);
+  return liveSettings;
 }
 
 export function clearLegacyConsentStorage(storage: Storage | null): void {
@@ -177,12 +222,12 @@ export function acceptViewerSettingsPersistence(
   runtime: LocalBubbleConsentRuntime,
   currentSettings: PersistedSettings,
   sessionChanged: boolean,
-): PersistedSettings {
+): AcceptViewerSettingsResult {
   runtime.consent.commit("acceptAvailable");
-  const next = migrateLegacySettingsIfNeeded(runtime, currentSettings, sessionChanged);
-  persistViewerSettings(runtime, next);
+  const settings = migrateLegacySettingsIfNeeded(runtime, currentSettings, sessionChanged);
+  const write = persistViewerSettings(runtime, settings);
   clearLegacyConsentStorage(runtime.storage);
-  return next;
+  return { settings, write };
 }
 
 export function refuseViewerSettingsPersistence(runtime: LocalBubbleConsentRuntime): void {

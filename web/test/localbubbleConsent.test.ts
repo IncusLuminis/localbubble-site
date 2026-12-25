@@ -12,7 +12,11 @@ import {
   persistViewerSettings,
   refuseViewerSettingsPersistence,
   shouldShowLocalBubbleConsentBanner,
+  viewerSettingsStatusText,
+  withdrawViewerSettingsKeepingLiveState,
 } from "../src/consent/localbubbleConsent";
+import { DEFAULT_REALWORLD_STAR_TUNING } from "../src/scene/realworldStars";
+import mainSource from "../src/main.ts?raw";
 import consentCoreSource from "../public/consent/vendor/consent-core.js?raw";
 import preferencesStoreSource from "../public/consent/vendor/preferences-store.js?raw";
 import consentUiSource from "../public/consent/vendor/consent-ui.js?raw";
@@ -192,7 +196,8 @@ describe("Local Bubble Consent V1 adapter", () => {
     expect(storage.reads).not.toContain(LEGACY_PERSISTED_SETTINGS_STORAGE_KEY);
 
     const migrated = acceptViewerSettingsPersistence(runtime, DEFAULT_PERSISTED_SETTINGS, false);
-    expect(migrated.radiusPc).toBe(250);
+    expect(migrated.settings.radiusPc).toBe(250);
+    expect(migrated.write.persisted).toBe(true);
     expect(storage.data[LEGACY_CONSENT_STORAGE_KEY]).toBeUndefined();
     expect(storage.data[LEGACY_PERSISTED_SETTINGS_STORAGE_KEY]).toBeUndefined();
     expect(loadAuthorizedPersistedSettings(runtime).radiusPc).toBe(250);
@@ -206,7 +211,7 @@ describe("Local Bubble Consent V1 adapter", () => {
     const runtime = createLocalBubbleConsentRuntime(storage, null);
     const session = { ...DEFAULT_PERSISTED_SETTINGS, radiusPc: 100, sizeScale: 2 };
     const next = acceptViewerSettingsPersistence(runtime, session, true);
-    expect(next).toEqual(session);
+    expect(next.settings).toEqual(session);
     expect(loadAuthorizedPersistedSettings(runtime)).toEqual(session);
   });
 
@@ -235,5 +240,65 @@ describe("Local Bubble Consent V1 adapter", () => {
     expect(runtime.consent.isAllowed("media")).toBe(false);
     expect(runtime.consent.isAllowed("ads")).toBe(false);
     expect(runtime.consent.isAllowed("rememberObserverLocation")).toBe(false);
+  });
+
+  it("keeps live viewer settings when persistence is withdrawn", () => {
+    const storage = makeMemoryStorage();
+    const runtime = createLocalBubbleConsentRuntime(storage, null);
+    const live = {
+      ...DEFAULT_PERSISTED_SETTINGS,
+      starRenderStyle: "MODEL" as const,
+      radiusPc: 250,
+      sizeScale: 1.7,
+      bloomTuning: { strength: 1.4, radius: 0.5, threshold: 0.2 },
+      realworldStarTuning: { ...DEFAULT_REALWORLD_STAR_TUNING, intensity: 2.1 },
+    };
+    acceptViewerSettingsPersistence(runtime, live, true);
+    const kept = withdrawViewerSettingsKeepingLiveState(runtime, live);
+    expect(kept).toEqual(live);
+    expect(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).toBeUndefined();
+    expect(runtime.consent.isAllowed("preferences")).toBe(false);
+    expect(persistViewerSettings(runtime, live).persisted).toBe(false);
+    expect(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).toBeUndefined();
+
+    const reloaded = createLocalBubbleConsentRuntime(storage, null);
+    expect(loadAuthorizedPersistedSettings(reloaded)).toEqual(DEFAULT_PERSISTED_SETTINGS);
+    expect(mainSource).toContain("withdrawViewerSettingsKeepingLiveState(consentRuntime, currentPersistedSettings())");
+    expect(mainSource).not.toContain("applyPersistedSettingsToLiveState(DEFAULT_PERSISTED_SETTINGS)");
+    expect(mainSource).toContain("function handleConsentRevoke(): void {\n  withdrawViewerSettingsPersistence();\n}");
+  });
+
+  it("does not claim settings are remembered when the settings write fails, then recovers", () => {
+    const storage = makeMemoryStorage();
+    const originalSetItem = storage.setItem.bind(storage);
+    let failSettingsWrites = true;
+    storage.setItem = (key: string, value: string) => {
+      if (failSettingsWrites && key === VIEWER_SETTINGS_STORAGE_KEY) {
+        throw new DOMException("simulated quota failure", "QuotaExceededError");
+      }
+      originalSetItem(key, value);
+    };
+
+    const runtime = createLocalBubbleConsentRuntime(storage, null);
+    const live = { ...DEFAULT_PERSISTED_SETTINGS, radiusPc: 250 };
+    const accepted = acceptViewerSettingsPersistence(runtime, live, true);
+    expect(runtime.consent.getDecision().persistence).toBe("storage");
+    expect(accepted.write.persisted).toBe(false);
+    expect(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).toBeUndefined();
+    expect(viewerSettingsStatusText(runtime, accepted.write.persisted)).toBe(
+      "Viewer settings work in this visit, but this browser is not saving them.",
+    );
+    expect(live.radiusPc).toBe(250);
+
+    const reloaded = createLocalBubbleConsentRuntime(storage, null);
+    expect(loadAuthorizedPersistedSettings(reloaded)).toEqual(DEFAULT_PERSISTED_SETTINGS);
+
+    failSettingsWrites = false;
+    const recovered = persistViewerSettings(runtime, live);
+    expect(recovered.persisted).toBe(true);
+    expect(JSON.parse(storage.data[VIEWER_SETTINGS_STORAGE_KEY]).value.radiusPc).toBe(250);
+    expect(viewerSettingsStatusText(runtime, recovered.persisted)).toBe(
+      "Viewer settings are remembered in this browser.",
+    );
   });
 });

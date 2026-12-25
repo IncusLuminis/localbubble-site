@@ -162,15 +162,17 @@ import { createPlayerPanel } from "./ui/playerPanel";
 import { createFovReadout } from "./ui/fovReadout";
 import { createFullscreenToggle } from "./ui/fullscreenToggle";
 import { createCookieConsentBanner } from "./ui/cookieConsentBanner";
-import { DEFAULT_PERSISTED_SETTINGS, type PersistedSettings } from "./ui/settingsPersistence";
+import type { PersistedSettings } from "./ui/settingsPersistence";
 import {
   acceptViewerSettingsPersistence,
   createLocalBubbleConsentRuntime,
   loadAuthorizedPersistedSettings,
+  hasPersistedViewerSettings,
   persistViewerSettings,
-  refuseViewerSettingsPersistence,
   resolveBrowserStorage,
   shouldShowLocalBubbleConsentBanner,
+  viewerSettingsStatusText,
+  withdrawViewerSettingsKeepingLiveState,
 } from "./consent/localbubbleConsent";
 import { fovExtentPc } from "./scene/fov";
 import type { LocalBubbleStructure, SceneObject } from "./scene/sceneTypes";
@@ -224,18 +226,10 @@ setMarkerOpacityTuning(initialSettings.modelMarkerOpacityTuning);
 
 let sessionSettingsChanged = false;
 let consentBanner: HTMLDivElement | null = null;
+let settingsWritePersisted = hasPersistedViewerSettings(consentRuntime);
 
 function consentStatusText(): string {
-  const decision = consentRuntime.consent.getDecision();
-  if (decision.status === "decided" && decision.choices.preferences) {
-    return decision.persistence === "storage"
-      ? "Viewer settings are remembered in this browser."
-      : "Viewer settings work in this visit, but this browser is not saving them.";
-  }
-  if (decision.status === "decided" || !shouldShowLocalBubbleConsentBanner(consentRuntime.consent, consentRuntime.storage)) {
-    return "Viewer settings are not remembered between visits.";
-  }
-  return "Choose whether this browser should remember viewer settings.";
+  return viewerSettingsStatusText(consentRuntime, settingsWritePersisted);
 }
 
 function syncConsentUi(): void {
@@ -1093,7 +1087,8 @@ function currentPersistedSettings(): PersistedSettings {
 
 function persistSettingsIfConsented(): void {
   sessionSettingsChanged = true;
-  persistViewerSettings(consentRuntime, currentPersistedSettings());
+  settingsWritePersisted = persistViewerSettings(consentRuntime, currentPersistedSettings()).persisted;
+  syncConsentUi();
 }
 
 function settingsEqual(left: PersistedSettings, right: PersistedSettings): boolean {
@@ -1196,26 +1191,29 @@ function remountSettingsPanel(): void {
 
 function handleConsentAccept(): void {
   const current = currentPersistedSettings();
-  const next = acceptViewerSettingsPersistence(consentRuntime, current, sessionSettingsChanged);
+  const accepted = acceptViewerSettingsPersistence(consentRuntime, current, sessionSettingsChanged);
   consentBanner = null;
-  if (!settingsEqual(next, current)) {
-    applyPersistedSettingsToLiveState(next);
+  settingsWritePersisted = accepted.write.persisted;
+  if (!settingsEqual(accepted.settings, current)) {
+    applyPersistedSettingsToLiveState(accepted.settings);
     remountSettingsPanel();
   }
   syncConsentUi();
 }
 
-function handleConsentDecline(): void {
-  refuseViewerSettingsPersistence(consentRuntime);
+function withdrawViewerSettingsPersistence(): void {
+  withdrawViewerSettingsKeepingLiveState(consentRuntime, currentPersistedSettings());
+  settingsWritePersisted = false;
   consentBanner = null;
   syncConsentUi();
 }
 
+function handleConsentDecline(): void {
+  withdrawViewerSettingsPersistence();
+}
+
 function handleConsentRevoke(): void {
-  refuseViewerSettingsPersistence(consentRuntime);
-  applyPersistedSettingsToLiveState(DEFAULT_PERSISTED_SETTINGS);
-  remountSettingsPanel();
-  syncConsentUi();
+  withdrawViewerSettingsPersistence();
 }
 
 let preferencesWereAllowed = consentRuntime.consent.isAllowed("preferences");
@@ -1223,8 +1221,9 @@ consentRuntime.consent.subscribe(() => {
   const allowed = consentRuntime.consent.isAllowed("preferences");
   if (preferencesWereAllowed && !allowed) {
     consentRuntime.store.clearPurpose("preferences");
-    applyPersistedSettingsToLiveState(DEFAULT_PERSISTED_SETTINGS);
-    remountSettingsPanel();
+    settingsWritePersisted = false;
+  } else if (allowed) {
+    settingsWritePersisted = hasPersistedViewerSettings(consentRuntime);
   }
   preferencesWereAllowed = allowed;
   syncConsentUi();
