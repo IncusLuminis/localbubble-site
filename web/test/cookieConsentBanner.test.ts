@@ -27,6 +27,7 @@ describe("Local Bubble consent entry points", () => {
     expect(controlsSource).toContain("Remember settings");
     expect(controlsSource).toContain("Change choice");
     expect(controlsSource).toContain("Stop remembering");
+    expect(controlsSource).toContain("Privacy notice");
   });
 
   it("does not treat a missing Consent V1 decision as granted", () => {

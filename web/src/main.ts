@@ -237,6 +237,11 @@ function syncConsentUi(): void {
   settingsPanelHandle?.setConsentStatus(consentStatusText(), consentRuntime.consent.isAllowed("preferences"));
 }
 
+function syncConsentBannerInset(): void {
+  const height = consentBanner?.isConnected ? consentBanner.offsetHeight : 0;
+  document.documentElement.style.setProperty("--consent-banner-height", `${height}px`);
+}
+
 function showConsentBanner(): void {
   if (consentBanner?.isConnected) {
     return;
@@ -246,7 +251,10 @@ function showConsentBanner(): void {
     onDecline: () => handleConsentDecline(),
   });
   app.appendChild(consentBanner);
+  syncConsentBannerInset();
 }
+
+window.addEventListener("resize", syncConsentBannerInset);
 
 // Shown immediately whenever there is no current Consent V1 decision and the
 // visitor has not previously declined the legacy banner. Settings can reopen
@@ -1194,6 +1202,7 @@ function handleConsentAccept(): void {
   const current = currentPersistedSettings();
   const accepted = acceptViewerSettingsPersistence(consentRuntime, current, sessionSettingsChanged);
   consentBanner = null;
+  syncConsentBannerInset();
   settingsWritePersisted = accepted.write.persisted;
   if (!settingsEqual(accepted.settings, current)) {
     applyPersistedSettingsToLiveState(accepted.settings);
@@ -1206,6 +1215,7 @@ function withdrawViewerSettingsPersistence(): void {
   withdrawViewerSettingsKeepingLiveState(consentRuntime, currentPersistedSettings());
   settingsWritePersisted = false;
   consentBanner = null;
+  syncConsentBannerInset();
   syncConsentUi();
 }
 

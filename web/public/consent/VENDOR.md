@@ -23,7 +23,7 @@ The site does not fetch the private coordination repository at runtime. Vendor f
 
 ## Release blockers
 
-- Owner-verified Local Bubble privacy notice copy is not published. Contact, controller identity, and hosting facts still need owner confirmation before publication.
+- A draft Local Bubble privacy notice is available at `privacy.html` and linked from Settings. Owner review of the final wording is still required before publication. The draft is not a legally approved notice. Cloudflare Web Analytics / RUM remains unresolved in `IncusLuminis/web#7`.
 - A push or merge to `master` would deploy `localbubble.space` through GitHub Actions. This branch must not be merged to `master` without separate owner approval.
 
 ## Rollback

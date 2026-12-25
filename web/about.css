@@ -66,6 +66,21 @@ h1 {
   font-size: clamp(2rem, 5vw, 3rem);
 }
 
+.privacy-notice h1 {
+  margin-bottom: 0.75rem;
+}
+
+.notice-updated {
+  margin: 0 0 2rem;
+  color: #8fa3c8;
+  font-size: 0.95rem;
+}
+
+.privacy-notice code {
+  color: #f0f5ff;
+  font-size: 0.95em;
+}
+
 h2 {
   margin: 2.25rem 0 0.75rem;
   font-size: 1.25rem;
