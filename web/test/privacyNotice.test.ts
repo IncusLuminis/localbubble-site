@@ -5,12 +5,13 @@ import viteConfigSource from "../vite.config.ts?raw";
 import sitemapXml from "../public/sitemap.xml?raw";
 import mainSource from "../src/main.ts?raw";
 
-describe("Local Bubble privacy notice draft", () => {
-  it("uses the approved project wording and contact, and stays a draft", () => {
+describe("Local Bubble privacy notice", () => {
+  it("uses the approved project wording and contact", () => {
     expect(privacyHtml).toContain("Local Bubble is an IncusLuminis project");
     expect(privacyHtml).toContain("mailto:incusluminis@gmail.com");
-    expect(privacyHtml).toContain("Draft for review");
-    expect(privacyHtml).toContain("This draft is not a legally approved notice.");
+    expect(privacyHtml).toContain("Last updated: 25 December 2026.");
+    expect(privacyHtml).not.toContain("Draft for review");
+    expect(privacyHtml).not.toContain("This draft is not a legally approved notice.");
     expect(privacyHtml).not.toContain("contact@mortain.band");
     expect(privacyHtml).not.toContain("YouTube");
   });
