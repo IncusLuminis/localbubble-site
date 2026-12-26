@@ -16,6 +16,31 @@ body {
   --consent-banner-height: 0px;
 }
 
+/* WEB-04-C: keep a crawlable H1 and site links in homepage HTML without
+   changing the explorer layout. Hidden from the visual canvas; shown by
+   the homepage <noscript> fallback when JavaScript is unavailable. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#crawlable-home a {
+  color: #b9cef5;
+}
+
+#crawlable-home nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 /* Issue #2: `height: 100vh` alone is calculated against the LARGEST
    possible mobile-browser viewport (as if the address bar/bottom toolbar
    chrome were already hidden), even while that chrome is actually on-screen

@@ -24,6 +24,39 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <header id="crawlable-home" class="visually-hidden">
+      <h1>Local Bubble — Interactive 3D Map of the Solar Neighborhood</h1>
+      <p>
+        Explore the Local Bubble and nearby Galactic structures in an interactive 3D map of the
+        Solar neighborhood.
+      </p>
+      <nav aria-label="Site">
+        <a href="/about">About Local Galactic Structures</a>
+        <a href="/privacy">Privacy Notice</a>
+      </nav>
+    </header>
+    <noscript>
+      <style>
+        html,
+        body {
+          overflow: auto;
+          height: auto;
+        }
+        #crawlable-home.visually-hidden {
+          position: static;
+          width: auto;
+          height: auto;
+          margin: 0;
+          padding: 2rem;
+          overflow: visible;
+          clip: auto;
+          white-space: normal;
+        }
+        #app {
+          display: none;
+        }
+      </style>
+    </noscript>
     <div id="app"></div>
     <script src="/consent/vendor/consent-core.js"></script>
     <script src="/consent/vendor/preferences-store.js"></script>
