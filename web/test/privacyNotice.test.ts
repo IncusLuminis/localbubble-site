@@ -32,7 +32,8 @@ describe("Local Bubble privacy notice", () => {
   });
 
   it("exposes a persistent Settings link and a crawlable notice URL", () => {
-    expect(controlsSource).toContain('privacyLink.href = "/privacy.html"');
+    expect(controlsSource).toContain('privacyLink.href = "/privacy"');
+    expect(controlsSource).not.toContain('privacyLink.href = "/privacy.html"');
     expect(controlsSource).toContain('privacyLink.textContent = "Privacy notice"');
     expect(viteConfigSource).toContain("./privacy.html");
     expect(sitemapXml).toContain("https://localbubble.space/privacy");
