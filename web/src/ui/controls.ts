@@ -635,7 +635,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
 
   const privacyLink = document.createElement("a");
   privacyLink.className = "settings-privacy-link";
-  privacyLink.href = "/privacy.html";
+  privacyLink.href = "/privacy";
   privacyLink.textContent = "Privacy notice";
 
   consentActions.append(reopenButton, revokeButton, privacyLink);

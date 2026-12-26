@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INFO_DIALOG_LINKS, isEscapeKey, isScrimClick } from "../src/ui/infoDialog";
+import { ABOUT_PAGE_PATH, INFO_DIALOG_LINKS, isEscapeKey, isScrimClick } from "../src/ui/infoDialog";
 
 /**
  * The Info dialog (issue #164)'s open/close logic and link content, the
@@ -38,6 +38,12 @@ describe("isScrimClick", () => {
 
   it("is false when the click target is null", () => {
     expect(isScrimClick({ target: null }, scrim)).toBe(false);
+  });
+});
+
+describe("ABOUT_PAGE_PATH", () => {
+  it("points at the canonical About page", () => {
+    expect(ABOUT_PAGE_PATH).toBe("/about");
   });
 });
 

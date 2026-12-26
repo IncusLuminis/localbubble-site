@@ -26,6 +26,9 @@ export interface InfoDialogLink {
   readonly href: string;
 }
 
+/** Crawlable About page linked from the existing Info dialog (WEB-04-C). */
+export const ABOUT_PAGE_PATH = "/about";
+
 /** Verbatim from issue #164's "Links" section, in the given order. */
 export const INFO_DIALOG_LINKS: readonly InfoDialogLink[] = [
   {
@@ -126,6 +129,13 @@ function buildContent(): HTMLDivElement {
   content.className = "info-dialog-content";
 
   appendHeading(content, "h2", "About Local Galactic Structures");
+
+  const aboutPageLink = document.createElement("p");
+  const aboutPageAnchor = document.createElement("a");
+  aboutPageAnchor.href = ABOUT_PAGE_PATH;
+  aboutPageAnchor.textContent = "About Local Galactic Structures";
+  aboutPageLink.appendChild(aboutPageAnchor);
+  content.appendChild(aboutPageLink);
 
   appendHeading(content, "h3", "What you're looking at");
   appendParagraph(

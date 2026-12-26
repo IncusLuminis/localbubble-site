@@ -116,6 +116,22 @@ a:focus-visible {
   color: #fff;
 }
 
+.page-footer {
+  margin-top: 1.5rem;
+}
+
+.page-footer a {
+  color: #b9cef5;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.page-footer a:hover,
+.page-footer a:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
 strong {
   color: #f0f5ff;
 }
