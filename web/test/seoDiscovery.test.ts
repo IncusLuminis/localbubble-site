@@ -52,6 +52,9 @@ describe("Local Bubble crawlable HTML and internal links", () => {
     expect(indexHtml).toContain('href="/about"');
     expect(indexHtml).toContain('href="/privacy"');
     expect(indexHtml).toContain('id="crawlable-home"');
+    expect(indexHtml).toContain("<details id=\"crawlable-home\">");
+    expect(indexHtml).toContain("<summary>About this map</summary>");
+    expect(indexHtml).not.toContain("visually-hidden");
     expect(indexHtml).toContain("/src/main.ts");
   });
 
