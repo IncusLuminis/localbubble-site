@@ -78,7 +78,8 @@ function buildContent(): HTMLDivElement {
     "The catalog favors the most characteristic, well-known, or historically notable " +
       "objects in each category (bright named stars, famous star clusters and nebulae, " +
       "well-studied molecular clouds) - it is nowhere close to a complete census of every " +
-      "star, cluster, or cloud within its ~800 pc radius. Real all-sky surveys like Gaia " +
+      "star, cluster, or cloud in the checked-in 1098-object catalog. The default viewer " +
+      "radius is 800 pc; 71 catalogued objects lie beyond that radius. Real all-sky surveys like Gaia " +
       "catalog many millions of stars in this same volume; what you see here is a curated, " +
       "human-legible sample of it, not the full population.",
   );
@@ -147,7 +148,7 @@ function buildContent(): HTMLDivElement {
   appendHeading(content, "h3", "Data sources");
   appendParagraph(
     content,
-    "Every position, distance, and velocity shown is a live-resolved lookup against real " +
+    "Every position, distance, and velocity shown is a resolved lookup against real " +
       "astronomical databases and cited literature, via Python/Astropy and astroquery - " +
       "never sketched or hand-placed:",
   );

@@ -1405,7 +1405,7 @@ function applyCatalogVisibility(): void {
  * rule for the dense RECONS batch, cheaply, every frame (see
  * `objects.ts`'s `updateDenseBatchLod` docstring for why this is split out
  * from the full `applyCatalogVisibility()` above rather than calling that
- * every frame - it would needlessly re-touch every one of the ~956
+ * every frame - it would needlessly re-touch every one of the 1098
  * catalog objects' instance matrices instead of just the ~122 gated
  * ones). Category/radius-filter changes still go through the full
  * `applyCatalogVisibility()` path above, so the two mechanisms never

@@ -8,6 +8,7 @@ import robotsTxt from "../public/robots.txt?raw";
 import viteConfigSource from "../vite.config.ts?raw";
 import controlsSource from "../src/ui/controls.ts?raw";
 import infoDialogSource from "../src/ui/infoDialog.ts?raw";
+import simplificationsSource from "../src/ui/simplificationsDialog.ts?raw";
 import { ABOUT_PAGE_PATH } from "../src/ui/infoDialog";
 
 const CANONICAL_HOME = "https://localbubble.space/";
@@ -61,6 +62,21 @@ describe("Local Bubble crawlable HTML and internal links", () => {
   it("links the About page to the canonical privacy URL", () => {
     expect(aboutHtml).toContain('href="/privacy"');
     expect(aboutHtml).not.toContain("privacy.html");
+  });
+
+  it("states the current catalog count and public source repository", () => {
+    expect(aboutHtml).toContain("1098 objects");
+    expect(aboutHtml).toContain("https://github.com/IncusLuminis/localbubble-site");
+    expect(aboutHtml).not.toContain("956 objects");
+    expect(aboutHtml).not.toContain("visualization-studio-tools");
+    expect(infoDialogSource).toContain("1098 objects");
+    expect(infoDialogSource).not.toContain("956 objects");
+  });
+
+  it("keeps Simplifications copy aligned with the current catalog", () => {
+    expect(simplificationsSource).toContain("1098-object catalog");
+    expect(simplificationsSource).not.toContain("~800 pc radius");
+    expect(simplificationsSource).not.toContain("live-resolved lookup");
   });
 
   it("points Settings at the canonical privacy URL", () => {
