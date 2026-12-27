@@ -78,8 +78,9 @@ function buildContent(): HTMLDivElement {
     "The catalog favors the most characteristic, well-known, or historically notable " +
       "objects in each category (bright named stars, famous star clusters and nebulae, " +
       "well-studied molecular clouds) - it is nowhere close to a complete census of every " +
-      "star, cluster, or cloud in the checked-in 1098-object catalog. The default viewer " +
-      "radius is 800 pc; 71 catalogued objects lie beyond that radius. Real all-sky surveys like Gaia " +
+      "star, cluster, or cloud in the Solar neighborhood. The checked-in scene contains " +
+      "1,098 records. The default viewer " +
+      "radius is 800 pc; 71 scene records lie beyond that radius. Real all-sky surveys like Gaia " +
       "catalog many millions of stars in this same volume; what you see here is a curated, " +
       "human-legible sample of it, not the full population.",
   );

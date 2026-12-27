@@ -33,10 +33,11 @@
         <section aria-labelledby="what-youre-looking-at">
           <h2 id="what-youre-looking-at">What you're looking at</h2>
           <p>
-            This is an interactive 3D map of the Solar neighborhood, showing the checked-in catalog of
-            1098 real stars, star clusters, stellar associations, molecular clouds, and related objects,
-            each placed at its actual derived Galactic XYZ position — not sketched or hand-placed.
-            The default viewer radius is 800 pc; 71 catalogued objects lie beyond that radius.
+            This is an interactive 3D map of the Solar neighborhood. The scene contains 1,098 records:
+            1,096 catalogued astronomical objects, the Sun at the coordinate origin, and the
+            model-derived Local Bubble centroid. Each catalogued object is placed at its actual derived
+            Galactic XYZ position — not sketched or hand-placed. The default viewer radius is 800 pc;
+            71 scene records lie beyond that radius.
             Three toggleable overlays let you compare competing large-scale interpretations of the
             region's shape: the <strong>Gould Belt</strong>, the <strong>Radcliffe Wave</strong>, and the
             <strong>Local Bubble</strong> — the cavity of hot, rarefied gas the Sun itself sits inside.
@@ -46,14 +47,15 @@
         <section aria-labelledby="data-methodology">
           <h2 id="data-methodology">Data &amp; methodology</h2>
           <p>
-            The catalog (1098 objects) is built from resolved lookups against <strong>SIMBAD</strong>,
+            The 1,096 catalogued objects are built from resolved lookups against <strong>SIMBAD</strong>,
             <strong>Gaia</strong>, and <strong>VizieR</strong> (via Astropy/astroquery), backed by cited
             literature distances where a direct catalog match isn't available. The resolved records are
             checked in; rebuilding the catalog from that file does not require live network access.
             Some candidate names were first identified from a Galaxy Map "Gaia star density map" poster
             and from the RECONS "100 Nearest Star Systems" census, but only as a list of names to look
             up: every position and distance shown here comes from a SIMBAD/Gaia resolution or a cited
-            literature distance, never read off an image or table.
+            literature distance, never read off an image or table. The exoplanet overlay uses the
+            NASA Exoplanet Archive.
           </p>
           <p>
             The three structure overlays are each a separate, literature-fitted scientific model, not raw
@@ -76,6 +78,12 @@
             and +Z toward the North Galactic Pole.
           </p>
           <p>The data pipeline is Python/Astropy; the scene you're navigating is rendered in the browser with Three.js.</p>
+          <p>
+            Source credits and reuse terms are recorded in
+            <a href="https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md" target="_blank" rel="noopener">THIRD_PARTY_DATA.md</a>.
+            Applicable credits include SIMBAD/CDS, ESA/Gaia/DPAC, VizieR/CDS, the NASA Exoplanet Archive,
+            Galaxy Map (Kevin Jardine / galaxymap.org, CC BY 4.0), and RECONS.
+          </p>
         </section>
 
         <section aria-labelledby="links">
@@ -100,6 +108,30 @@
             <li>
               <strong>RECONS, "The 100 Nearest Star Systems": </strong>
               <a href="https://www.astro.gsu.edu/RECONS/TOP100.posted.htm" target="_blank" rel="noopener">https://www.astro.gsu.edu/RECONS/TOP100.posted.htm</a>
+            </li>
+            <li>
+              <strong>Third-party data notice: </strong>
+              <a href="https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md" target="_blank" rel="noopener">https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md</a>
+            </li>
+            <li>
+              <strong>SIMBAD / CDS: </strong>
+              <a href="https://simbad.cds.unistra.fr/simbad/" target="_blank" rel="noopener">https://simbad.cds.unistra.fr/simbad/</a>
+            </li>
+            <li>
+              <strong>ESA/Gaia/DPAC credit instructions: </strong>
+              <a href="https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/" target="_blank" rel="noopener">https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/</a>
+            </li>
+            <li>
+              <strong>VizieR / CDS: </strong>
+              <a href="https://doi.org/10.26093/cds/vizier" target="_blank" rel="noopener">https://doi.org/10.26093/cds/vizier</a>
+            </li>
+            <li>
+              <strong>NASA Exoplanet Archive: </strong>
+              <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">https://exoplanetarchive.ipac.caltech.edu/</a>
+            </li>
+            <li>
+              <strong>Galaxy Map, Gaia star density map (CC BY 4.0): </strong>
+              <a href="https://commons.wikimedia.org/wiki/File:Galaxymap.com,_map_of_the_solar_neighbourhood_800_parsecs_(2020).jpg" target="_blank" rel="noopener">https://commons.wikimedia.org/wiki/File:Galaxymap.com,_map_of_the_solar_neighbourhood_800_parsecs_(2020).jpg</a>
             </li>
           </ul>
         </section>

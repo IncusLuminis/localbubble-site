@@ -87,7 +87,7 @@ plus, since v1.3, ~122 individual nearby stars from the RECONS census (see
 plus 35 standalone gap-fill additions - Fomalhaut (issue #207) and 34 more
 naked-eye-bright stars including Arcturus, Vega, and Alnilam (issue #213,
 see `data/raw/gap_fills/README.md`) -
-**1098 objects total**. Every record is either resolved via
+**1,098 scene records**: 1,096 catalogued astronomical objects, the Sun at the coordinate origin, and the model-derived Local Bubble centroid. Every catalogued record is either resolved via
 SIMBAD/Gaia/VizieR, or built from a cited literature distance; see each
 record's `source.reference`. No live network access is required to rebuild
 from this checked-in file (spec §14); re-resolving from scratch is a
@@ -365,7 +365,7 @@ appeared on that poster at all.
   it (issue #104's own acceptance criteria; covered by
   `tests/test_nearby_stars.py::test_every_nearby_star_has_dual_provenance`).
 
-At that stage the catalog stood at **956 objects** (834 + 122 nearby stars). The current checked-in catalog is **1098 objects**.
+At that stage the catalog stood at **956 objects** (834 + 122 nearby stars). The current checked-in scene contains **1,098 records**: 1,096 catalogued astronomical objects, the Sun, and the Local Bubble centroid.
 
 ### Marker LOD (camera-distance-gated visibility)
 
@@ -443,7 +443,7 @@ adapter's fields change again.
 `galactic-structures export-scene --no-radius-filter --output
 web/public/data/scene.json` (matching the pre-existing file's own
 no-radius-filter convention - the current checked-in scene includes all
-1098 objects, 71 of them beyond the CLI's 800 pc default).
+1,098 records, 71 of them beyond the CLI's 800 pc default).
 
 ## Exoplanet cross-match (Story #171)
 

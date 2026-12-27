@@ -51,6 +51,30 @@ export const INFO_DIALOG_LINKS: readonly InfoDialogLink[] = [
     label: 'RECONS, "The 100 Nearest Star Systems"',
     href: "https://www.astro.gsu.edu/RECONS/TOP100.posted.htm",
   },
+  {
+    label: "Third-party data notice",
+    href: "https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md",
+  },
+  {
+    label: "SIMBAD / CDS",
+    href: "https://simbad.cds.unistra.fr/simbad/",
+  },
+  {
+    label: "ESA/Gaia/DPAC credit instructions",
+    href: "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+  },
+  {
+    label: "VizieR / CDS",
+    href: "https://doi.org/10.26093/cds/vizier",
+  },
+  {
+    label: "NASA Exoplanet Archive",
+    href: "https://exoplanetarchive.ipac.caltech.edu/",
+  },
+  {
+    label: "Galaxy Map, Gaia star density map (CC BY 4.0)",
+    href: "https://commons.wikimedia.org/wiki/File:Galaxymap.com,_map_of_the_solar_neighbourhood_800_parsecs_(2020).jpg",
+  },
 ];
 
 /** Structural subset of `KeyboardEvent` - lets tests pass plain objects. */
@@ -140,10 +164,11 @@ function buildContent(): HTMLDivElement {
   appendHeading(content, "h3", "What you're looking at");
   appendParagraph(
     content,
-    "This is an interactive 3D map of the Solar neighborhood, showing the checked-in catalog of " +
-      "1098 real stars, star clusters, stellar associations, molecular clouds, and related objects, " +
-      "each placed at its actual derived Galactic XYZ position — not sketched or " +
-      "hand-placed. The default viewer radius is 800 pc; 71 catalogued objects lie beyond that radius. " +
+    "This is an interactive 3D map of the Solar neighborhood. The scene contains 1,098 records: " +
+      "1,096 catalogued astronomical objects, the Sun at the coordinate origin, and the " +
+      "model-derived Local Bubble centroid. Each catalogued object is placed at its actual derived " +
+      "Galactic XYZ position — not sketched or hand-placed. The default viewer radius is 800 pc; " +
+      "71 scene records lie beyond that radius. " +
       "Three toggleable overlays let you compare competing large-scale " +
       "interpretations of the region's shape: the <strong>Gould Belt</strong>, the " +
       "<strong>Radcliffe Wave</strong>, and the <strong>Local Bubble</strong> — the cavity " +
@@ -153,7 +178,7 @@ function buildContent(): HTMLDivElement {
   appendHeading(content, "h3", "Data & methodology");
   appendParagraph(
     content,
-    "The catalog (1098 objects) is built from resolved lookups against <strong>SIMBAD</strong>, " +
+    "The 1,096 catalogued objects are built from resolved lookups against <strong>SIMBAD</strong>, " +
       "<strong>Gaia</strong>, and <strong>VizieR</strong> (via Astropy/astroquery), backed by " +
       "cited literature distances where a direct catalog match isn't available. The resolved " +
       "records are checked in; rebuilding the catalog from that file does not require live " +
@@ -161,7 +186,8 @@ function buildContent(): HTMLDivElement {
       'candidate names were first identified from a Galaxy Map "Gaia star density map" ' +
       'poster and from the RECONS "100 Nearest Star Systems" census, but only as a list of ' +
       "names to look up: every position and distance shown here comes from a " +
-      "SIMBAD/Gaia resolution or a cited literature distance, never read off an image or table.",
+      "SIMBAD/Gaia resolution or a cited literature distance, never read off an image or table. " +
+      "The exoplanet overlay uses the NASA Exoplanet Archive.",
   );
   appendParagraph(
     content,
@@ -185,6 +211,13 @@ function buildContent(): HTMLDivElement {
     content,
     "The data pipeline is Python/Astropy; the scene you're navigating is rendered in the " +
       "browser with Three.js.",
+  );
+  appendParagraph(
+    content,
+    "Source credits and reuse terms are recorded in " +
+      '<a href="https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md" target="_blank" rel="noopener">THIRD_PARTY_DATA.md</a>. ' +
+      "Applicable credits include SIMBAD/CDS, ESA/Gaia/DPAC, VizieR/CDS, the NASA Exoplanet Archive, " +
+      "Galaxy Map (Kevin Jardine / galaxymap.org, CC BY 4.0), and RECONS.",
   );
 
   appendHeading(content, "h3", "Links");

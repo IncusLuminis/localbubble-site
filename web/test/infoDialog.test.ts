@@ -48,13 +48,19 @@ describe("ABOUT_PAGE_PATH", () => {
 });
 
 describe("INFO_DIALOG_LINKS", () => {
-  it("has exactly the five links from issue #164's Links section, in order", () => {
+  it("keeps the original source links and adds the third-party attribution links", () => {
     expect(INFO_DIALOG_LINKS.map((link) => link.href)).toEqual([
       "https://github.com/IncusLuminis/localbubble-site",
       "https://doi.org/10.1051/0004-6361:20030477",
       "https://doi.org/10.1038/s41586-024-07127-3",
       "https://doi.org/10.1051/0004-6361/201832637",
       "https://www.astro.gsu.edu/RECONS/TOP100.posted.htm",
+      "https://github.com/IncusLuminis/localbubble-site/blob/master/THIRD_PARTY_DATA.md",
+      "https://simbad.cds.unistra.fr/simbad/",
+      "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+      "https://doi.org/10.26093/cds/vizier",
+      "https://exoplanetarchive.ipac.caltech.edu/",
+      "https://commons.wikimedia.org/wiki/File:Galaxymap.com,_map_of_the_solar_neighbourhood_800_parsecs_(2020).jpg",
     ]);
   });
 

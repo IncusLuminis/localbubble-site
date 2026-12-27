@@ -64,17 +64,23 @@ describe("Local Bubble crawlable HTML and internal links", () => {
     expect(aboutHtml).not.toContain("privacy.html");
   });
 
-  it("states the current catalog count and public source repository", () => {
-    expect(aboutHtml).toContain("1098 objects");
+  it("states the current scene-record split and public source repository", () => {
+    expect(aboutHtml).toContain("1,098 records");
+    expect(aboutHtml).toContain("1,096 catalogued astronomical objects");
     expect(aboutHtml).toContain("https://github.com/IncusLuminis/localbubble-site");
+    expect(aboutHtml).toContain("THIRD_PARTY_DATA.md");
     expect(aboutHtml).not.toContain("956 objects");
     expect(aboutHtml).not.toContain("visualization-studio-tools");
-    expect(infoDialogSource).toContain("1098 objects");
+    expect(infoDialogSource).toContain("1,098 records");
+    expect(infoDialogSource).toContain("1,096 catalogued astronomical objects");
+    expect(infoDialogSource).toContain("THIRD_PARTY_DATA.md");
     expect(infoDialogSource).not.toContain("956 objects");
   });
 
   it("keeps Simplifications copy aligned with the current catalog", () => {
-    expect(simplificationsSource).toContain("1098-object catalog");
+    expect(simplificationsSource).toContain("Solar neighborhood");
+    expect(simplificationsSource).toContain("1,098 records");
+    expect(simplificationsSource).not.toContain("1098-object catalog");
     expect(simplificationsSource).not.toContain("~800 pc radius");
     expect(simplificationsSource).not.toContain("live-resolved lookup");
   });
