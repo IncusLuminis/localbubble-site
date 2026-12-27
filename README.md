@@ -87,7 +87,7 @@ plus, since v1.3, ~122 individual nearby stars from the RECONS census (see
 plus 35 standalone gap-fill additions - Fomalhaut (issue #207) and 34 more
 naked-eye-bright stars including Arcturus, Vega, and Alnilam (issue #213,
 see `data/raw/gap_fills/README.md`) -
-**1098 objects total**. Every record is either resolved live via
+**1098 objects total**. Every record is either resolved via
 SIMBAD/Gaia/VizieR, or built from a cited literature distance; see each
 record's `source.reference`. No live network access is required to rebuild
 from this checked-in file (spec §14); re-resolving from scratch is a
@@ -387,7 +387,7 @@ tag every resolved record already carries (`"recons-nearest-100"`):
   the pre-existing category-toggle/radius-filter rules (all three must
   pass), and a new `updateDenseBatchLod` cheaply re-applies just the LOD
   check every animation frame - touching only the dense batch's own
-  instances (not the full ~956-object catalog) so it stays cheap enough to
+  instances (not the full 1098-object catalog) so it stays cheap enough to
   run continuously as the camera moves, unlike the full
   `updateCatalogVisibility` pass (still only run on an actual filter
   change).
