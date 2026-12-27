@@ -50,7 +50,7 @@ describe("ABOUT_PAGE_PATH", () => {
 describe("INFO_DIALOG_LINKS", () => {
   it("has exactly the five links from issue #164's Links section, in order", () => {
     expect(INFO_DIALOG_LINKS.map((link) => link.href)).toEqual([
-      "https://github.com/IncusLuminis/visualization-studio-tools",
+      "https://github.com/IncusLuminis/localbubble-site",
       "https://doi.org/10.1051/0004-6361:20030477",
       "https://doi.org/10.1038/s41586-024-07127-3",
       "https://doi.org/10.1051/0004-6361/201832637",

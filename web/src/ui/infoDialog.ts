@@ -33,7 +33,7 @@ export const ABOUT_PAGE_PATH = "/about";
 export const INFO_DIALOG_LINKS: readonly InfoDialogLink[] = [
   {
     label: "Source code (GitHub)",
-    href: "https://github.com/IncusLuminis/visualization-studio-tools",
+    href: "https://github.com/IncusLuminis/localbubble-site",
   },
   {
     label: "Gould Belt model source (Perrot & Grenier 2003)",
@@ -140,10 +140,11 @@ function buildContent(): HTMLDivElement {
   appendHeading(content, "h3", "What you're looking at");
   appendParagraph(
     content,
-    "This is an interactive 3D map of the Solar neighborhood, showing real stars, star " +
-      "clusters, stellar associations, and molecular clouds out to roughly 800 pc from the " +
-      "Sun, each placed at its actual derived Galactic XYZ position — not sketched or " +
-      "hand-placed. Three toggleable overlays let you compare competing large-scale " +
+    "This is an interactive 3D map of the Solar neighborhood, showing the checked-in catalog of " +
+      "1098 real stars, star clusters, stellar associations, molecular clouds, and related objects, " +
+      "each placed at its actual derived Galactic XYZ position — not sketched or " +
+      "hand-placed. The default viewer radius is 800 pc; 71 catalogued objects lie beyond that radius. " +
+      "Three toggleable overlays let you compare competing large-scale " +
       "interpretations of the region's shape: the <strong>Gould Belt</strong>, the " +
       "<strong>Radcliffe Wave</strong>, and the <strong>Local Bubble</strong> — the cavity " +
       "of hot, rarefied gas the Sun itself sits inside.",
@@ -152,13 +153,15 @@ function buildContent(): HTMLDivElement {
   appendHeading(content, "h3", "Data & methodology");
   appendParagraph(
     content,
-    "The catalog (956 objects) is built from live lookups against <strong>SIMBAD</strong>, " +
+    "The catalog (1098 objects) is built from resolved lookups against <strong>SIMBAD</strong>, " +
       "<strong>Gaia</strong>, and <strong>VizieR</strong> (via Astropy/astroquery), backed by " +
-      "cited literature distances where a direct catalog match isn't available. Some " +
+      "cited literature distances where a direct catalog match isn't available. The resolved " +
+      "records are checked in; rebuilding the catalog from that file does not require live " +
+      "network access. Some " +
       'candidate names were first identified from a Galaxy Map "Gaia star density map" ' +
       'poster and from the RECONS "100 Nearest Star Systems" census, but only as a list of ' +
-      "names to look up: every position and distance shown here comes from a live " +
-      "SIMBAD/Gaia resolution, never read off an image or table.",
+      "names to look up: every position and distance shown here comes from a " +
+      "SIMBAD/Gaia resolution or a cited literature distance, never read off an image or table.",
   );
   appendParagraph(
     content,

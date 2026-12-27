@@ -63,6 +63,15 @@ describe("Local Bubble crawlable HTML and internal links", () => {
     expect(aboutHtml).not.toContain("privacy.html");
   });
 
+  it("states the current catalog count and public source repository", () => {
+    expect(aboutHtml).toContain("1098 objects");
+    expect(aboutHtml).toContain("https://github.com/IncusLuminis/localbubble-site");
+    expect(aboutHtml).not.toContain("956 objects");
+    expect(aboutHtml).not.toContain("visualization-studio-tools");
+    expect(infoDialogSource).toContain("1098 objects");
+    expect(infoDialogSource).not.toContain("956 objects");
+  });
+
   it("points Settings at the canonical privacy URL", () => {
     expect(controlsSource).toContain('privacyLink.href = "/privacy"');
     expect(controlsSource).not.toContain("/privacy.html");
